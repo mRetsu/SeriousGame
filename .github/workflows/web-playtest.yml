@@ -52,10 +52,16 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           PLAYTEST_VERSION: ${{ steps.unity.outputs.stamp }}
         run: |
+          # Personal-Lizenz: Die Seriennummer steckt in der .ulf-Datei (so macht es auch GameCI).
+          if [ -z "$UNITY_SERIAL" ] && [ -n "$UNITY_LICENSE" ]; then
+            UNITY_SERIAL=$(python3 -c 'import base64, os, re; m = re.search(r"<DeveloperData Value=\"([^\"]+)\"", os.environ["UNITY_LICENSE"]); print(base64.b64decode(m[1])[4:].decode() if m else "")')
+            [ -z "$UNITY_SERIAL" ] || echo "::add-mask::$UNITY_SERIAL"
+          fi
           if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ] || [ -z "$UNITY_SERIAL" ]; then
-            echo "::error::UNITY_EMAIL, UNITY_PASSWORD und UNITY_SERIAL fehlen unter Settings, Secrets and variables, Actions."
+            echo "::error::Es fehlen Secrets: UNITY_EMAIL, UNITY_PASSWORD und dazu UNITY_LICENSE (Inhalt der .ulf-Datei) oder UNITY_SERIAL."
             exit 1
           fi
           docker run --rm --shm-size=1g \
