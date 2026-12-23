@@ -84,7 +84,10 @@ jobs:
       - name: Show errors
         if: failure()
         run: |
-          [ -f artifacts/build.log ] || exit 0
+          if [ ! -f artifacts/build.log ]; then
+            [ -f artifacts/activation.log ] && grep -iE 'licen|serial|error|fail|denied|invalid' artifacts/activation.log | tail -40
+            exit 0
+          fi
           grep -nE 'error CS|Error building|Build failed|Exception:|Shader error' artifacts/build.log | sort -u -k2 | head -60
           tail -60 artifacts/build.log
 
