@@ -1,8 +1,8 @@
 name: Web-Playtest
 
+# Gebaut wird normalerweise lokal mit Tools/web/build_local.ps1, das geht schneller.
+# Diese Action ist der Ersatzweg, wenn kein Rechner mit Unity an ist: Actions, Web-Playtest, Run workflow.
 on:
-  push:
-    branches: [develop]
   workflow_dispatch:
 
 permissions:
