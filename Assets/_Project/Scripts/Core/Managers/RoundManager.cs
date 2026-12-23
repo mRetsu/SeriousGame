@@ -61,7 +61,7 @@ public class RoundManager : MonoBehaviour
             speechBubble.gameObject.SetActive(true);
             // Erst hier anmelden: Das Tutorial nutzt denselben Weiter-Knopf fuer die Dialoge des Generals.
             weiterButton.onClick.AddListener(EndAktOne);
-            speechBubbleText.text = "Wir müssen weiterziehen, Ihr hab gut geliefert. dieses mal bleibt ihr verschont";
+            speechBubbleText.text = "Wir mÃ¼ssen weiterziehen. Ihr habt gut geliefert. Dieses Mal bleibt Ihr verschont.";
         }
     }
 
