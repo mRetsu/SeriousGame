@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Weißenhorn 1796</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Weißenhorn 1796">
+<meta name="theme-color" content="#231f20">
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #231f20; color: #f3ead7;
+    font-family: -apple-system, system-ui, sans-serif; position: fixed; inset: 0;
+    overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #stage { position: absolute; display: flex; align-items: center; justify-content: center;
+    top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom); left: 0; right: 0; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; }
+  body.desktop canvas { width: auto; height: 100%; aspect-ratio: 9 / 16; max-width: 100%; }
+  .layer { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; padding: 32px; background: #231f20; }
+  .layer[hidden] { display: none; }
+  h1 { font: 600 28px Georgia, serif; margin: 0 0 24px; }
+  #bar { width: 220px; height: 8px; border-radius: 4px; background: #4a4140; overflow: hidden; }
+  #fill { width: 0; height: 100%; background: #d9a441; }
+  #status { margin-top: 16px; font-size: 16px; line-height: 1.4; max-width: 320px; white-space: pre-line; }
+  #version { position: absolute; bottom: 20px; font-size: 12px; opacity: .6; }
+  #rotate { display: none; }
+  @media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) { #rotate { display: flex; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
+<div id="loading" class="layer">
+  <h1>Weißenhorn 1796</h1>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="status">Spiel wird geladen</div>
+  <div id="version">Stand {{{ PRODUCT_VERSION }}}</div>
+</div>
+<div id="rotate" class="layer"><h1>Bitte dreht das Handy ins Hochformat.</h1></div>
+<script>
+  const canvas = document.getElementById("unity-canvas");
+  const loading = document.getElementById("loading");
+  const status = document.getElementById("status");
+  // iPadOS gibt sich als Mac aus, deshalb zusätzlich die Touchpunkte prüfen.
+  const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+  if (!mobile) document.body.classList.add("desktop");
+
+  function fail(message) {
+    loading.hidden = false;
+    status.textContent = "Das Spiel konnte nicht starten. Bitte ladet die Seite neu.\n" + message;
+  }
+  canvas.addEventListener("webglcontextlost", () => fail("Grafikspeicher verloren"));
+  document.addEventListener("gesturestart", e => e.preventDefault());
+
+  const config = {
+    dataUrl: "Build/{{{ DATA_FILENAME }}}",
+    frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+    codeUrl: "Build/{{{ CODE_FILENAME }}}",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+    productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+    productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+    // iPhones melden 3. Zwei reicht für die Schärfe und schont Speicher und Akku.
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    showBanner: (message, type) => { if (type === "error") fail(message); else console.warn(message); }
+  };
+  const script = document.createElement("script");
+  script.src = "Build/{{{ LOADER_FILENAME }}}";
+  script.onerror = () => fail("Ladedatei fehlt");
+  script.onload = () => createUnityInstance(canvas, config, p => {
+    document.getElementById("fill").style.width = Math.round(p * 100) + "%";
+  }).then(() => { loading.hidden = true; }).catch(e => fail(String(e)));
+  document.body.appendChild(script);
+</script>
+</body>
+</html>

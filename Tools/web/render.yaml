@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: weissenhorn-playtest
+    runtime: static
+    branch: web-build
+    buildCommand: ""
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex

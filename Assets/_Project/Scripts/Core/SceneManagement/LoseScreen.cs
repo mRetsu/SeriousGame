@@ -11,6 +11,9 @@ public class LoseScreen : MonoBehaviour
     {
         mainMenue.onClick.AddListener(OnMainMenueWasClickes);
         exit.onClick.AddListener(OnExitWasClicked);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        exit.gameObject.SetActive(false); // Beenden friert im Browser nur das Bild ein.
+#endif
     }
 
     private void OnMainMenueWasClickes()

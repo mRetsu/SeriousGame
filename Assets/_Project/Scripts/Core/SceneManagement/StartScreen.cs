@@ -13,6 +13,9 @@ public class StartScreen : MonoBehaviour
     {
         startButton.onClick.AddListener(OnStartButtonClicked);
         endButton.onClick.AddListener(OnExitButtonClick);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        endButton.gameObject.SetActive(false); // Beenden friert im Browser nur das Bild ein.
+#endif
         optionButton.onClick.AddListener(OnOptionButtonClick);
         startScreenButton.onClick.AddListener(OnStartScreenButtonClick);
     }

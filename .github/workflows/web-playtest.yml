@@ -1,0 +1,96 @@
+name: Web-Playtest
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-playtest
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Web-Build
+    # Laeuft nur in der Playtest-Kopie, nie im Team-Repo.
+    if: github.repository != 'Nirco420/SeriousGame'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Read versions
+        id: unity
+        run: |
+          echo "version=$(awk '/m_EditorVersion:/ { print $2 }' ProjectSettings/ProjectVersion.txt)" >> "$GITHUB_OUTPUT"
+          echo "stamp=$(TZ=Europe/Berlin date '+%d.%m.%Y %H:%M') (${GITHUB_SHA::7})" >> "$GITHUB_OUTPUT"
+
+      - name: Remove editor-only imports
+        run: python3 Tools/web/strip_editor_usings.py Assets/_Project
+
+      - name: Cache Unity library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-web-${{ steps.unity.outputs.version }}-${{ github.sha }}
+          restore-keys: library-web-${{ steps.unity.outputs.version }}-
+
+      - name: Build
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          PLAYTEST_VERSION: ${{ steps.unity.outputs.stamp }}
+        run: |
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ] || [ -z "$UNITY_SERIAL" ]; then
+            echo "::error::UNITY_EMAIL, UNITY_PASSWORD und UNITY_SERIAL fehlen unter Settings, Secrets and variables, Actions."
+            exit 1
+          fi
+          docker run --rm --shm-size=1g \
+            -e UNITY_EMAIL -e UNITY_PASSWORD -e UNITY_SERIAL -e PLAYTEST_VERSION \
+            -v "$GITHUB_WORKSPACE:/github/workspace" -w /github/workspace \
+            unityci/editor:ubuntu-${{ steps.unity.outputs.version }}-webgl-3 \
+            bash -c '
+              mkdir -p artifacts
+              run() { xvfb-run --auto-servernum --server-args="-screen 0 640x480x24" unity-editor -batchmode -nographics "$@"; }
+              run -quit -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -serial "$UNITY_SERIAL" -logFile artifacts/activation.log
+              if [ $? -ne 0 ]; then echo "::error::Unity-Lizenz konnte nicht aktiviert werden."; exit 1; fi
+              run -quit -projectPath . -buildTarget WebGL -executeMethod WebPlaytestBuild.Build -logFile artifacts/build.log
+              result=$?
+              run -quit -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -logFile artifacts/return.log || true
+              chmod -R a+rwX Builds Library artifacts 2>/dev/null
+              exit $result
+            '
+          test -f Builds/web/index.html
+
+      - name: Show errors
+        if: failure()
+        run: |
+          [ -f artifacts/build.log ] || exit 0
+          grep -nE 'error CS|Error building|Build failed|Exception:|Shader error' artifacts/build.log | sort -u -k2 | head -60
+          tail -60 artifacts/build.log
+
+      - name: Publish to branch web-build
+        run: |
+          cp Tools/web/render.yaml Builds/web/render.yaml
+          touch Builds/web/.nojekyll
+          du -ah Builds/web | sort -h | tail -8
+          cd Builds/web
+          git init -q -b web-build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Web-Playtest ${{ steps.unity.outputs.stamp }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" web-build
