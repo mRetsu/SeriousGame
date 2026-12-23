@@ -25,12 +25,6 @@ public class RoundManager : MonoBehaviour
 
     public event Action<int> OnRoundEnded;
 
-    private void Start()
-    {
-        weiterButton.onClick.AddListener(EndAktOne);
-    }
-
-
     private void OnEnable() //Event von der Ui abonnieren
     {
         ui.OnNextRoundPressed += StartNextRound;
@@ -65,6 +59,8 @@ public class RoundManager : MonoBehaviour
         {
             animateCharacter.StartFadeIn(general, "right");
             speechBubble.gameObject.SetActive(true);
+            // Erst hier anmelden: Das Tutorial nutzt denselben Weiter-Knopf fuer die Dialoge des Generals.
+            weiterButton.onClick.AddListener(EndAktOne);
             speechBubbleText.text = "Wir müssen weiterziehen, Ihr hab gut geliefert. dieses mal bleibt ihr verschont";
         }
     }
